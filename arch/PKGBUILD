@@ -62,7 +62,13 @@ sha256sums=('SKIP')
 
 pkgver() {
     cd "${srcdir}/${pkgname}"
-    git describe --long --tags --abbrev=7 | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+    # Forks don't always carry upstream's tags
+    local desc
+    if desc=$(git describe --long --tags --abbrev=7 2>/dev/null); then
+        sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g' <<< "$desc"
+    else
+        printf '0.r%s.g%s' "$(git rev-list --count HEAD)" "$(git rev-parse --short=7 HEAD)"
+    fi
 }
 
 build() {
@@ -71,6 +77,7 @@ build() {
     cmake -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=RelWithDebInfo \
         -DCMAKE_INSTALL_PREFIX=/ \
+        -DVERSION="${pkgver%%.r*}" \
         -DDISTRIBUTOR="BoberchickShell (package: $pkgname)"
     cmake --build build
 }
