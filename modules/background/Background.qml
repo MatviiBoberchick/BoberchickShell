@@ -19,8 +19,9 @@ Variants {
         screen: modelData
         name: "background"
         WlrLayershell.exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: contentItem.Config.background.wallpaperEnabled ? WlrLayer.Background : WlrLayer.Bottom
-        color: contentItem.Config.background.wallpaperEnabled ? "black" : "transparent"
+        // Above mpvpaper (background layer) and see-through while it plays a video wallpaper
+        WlrLayershell.layer: contentItem.Config.background.wallpaperEnabled && !LiveWallpaper.showing ? WlrLayer.Background : WlrLayer.Bottom
+        color: contentItem.Config.background.wallpaperEnabled && !LiveWallpaper.showing ? "black" : "transparent"
         surfaceFormat.opaque: false
 
         anchors.top: true
@@ -46,6 +47,19 @@ Variants {
 
                 anchors.fill: parent
                 active: Config.background.wallpaperEnabled
+
+                // Reveal mpvpaper underneath once it shows the video; previews and
+                // switching away show the shell's own wallpaper again instantly
+                opacity: LiveWallpaper.ready && !Wallpapers.showPreview ? 0 : 1
+                visible: opacity > 0
+
+                Behavior on opacity {
+                    enabled: LiveWallpaper.ready
+
+                    Anim {
+                        type: Anim.SlowEffects
+                    }
+                }
 
                 sourceComponent: Wallpaper {}
             }

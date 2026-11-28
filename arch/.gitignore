@@ -1,0 +1,5 @@
+src/
+pkg/
+boberchick-shell-git/
+*.pkg.tar.*
+*.log

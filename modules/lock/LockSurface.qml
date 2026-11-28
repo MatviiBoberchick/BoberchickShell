@@ -190,7 +190,8 @@ WlSessionLockSurface {
 
         Visual {
             source: Wallpapers.current
-            playing: PersistentState.wallpaperPlaying
+            // Decoding in the shell is expensive; show the first frame while mpvpaper handles videos
+            playing: PersistentState.wallpaperPlaying && !LiveWallpaper.active
         }
     }
 

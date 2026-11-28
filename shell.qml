@@ -3,6 +3,14 @@
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 //@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+//@ pragma DefaultEnv QT_FFMPEG_DISABLE_ENCODER_PROBE=1
+//@ pragma DefaultEnv QT_FFMPEG_ENCODING_HW_DEVICE_TYPES=
+//@ pragma DefaultEnv QT_FFMPEG_DECODING_HW_DEVICE_TYPES=
+
+// QT_FFMPEG_*: the shell never encodes video, and Qt's encoder probe otherwise opens every
+// GPU (waking sleeping dGPUs). Video wallpapers play in mpvpaper, so the shell only decodes
+// first frames and small previews, where a hw decoder isn't worth it (and on hybrid laptops
+// picks the dGPU's render node).
 
 import QtQuick
 import Quickshell

@@ -86,7 +86,8 @@ Item {
         id: live
 
         anchors.fill: parent
-        playing: PersistentState.wallpaperPlaying
+        // mpvpaper plays the video on the desktop; here only its first frame is needed
+        playing: PersistentState.wallpaperPlaying && !LiveWallpaper.active
         animate: false
         layer.enabled: true
 

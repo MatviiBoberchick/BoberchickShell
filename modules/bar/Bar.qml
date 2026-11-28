@@ -156,6 +156,16 @@ ColumnLayout {
                 }
             }
             DelegateChoice {
+                roleValue: "wallpaperPlayback"
+                delegate: EntryWrapper {
+                    visible: LiveWallpaper.active
+
+                    WallpaperPlayback {
+                        objectName: "taskbarWallpaperPlayback"
+                    }
+                }
+            }
+            DelegateChoice {
                 roleValue: "clock"
                 delegate: EntryWrapper {
                     Clock {

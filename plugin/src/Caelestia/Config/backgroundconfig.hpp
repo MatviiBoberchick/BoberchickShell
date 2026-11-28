@@ -53,6 +53,11 @@ class BackgroundConfig : public settings::ObjectNode {
     CONFIG_PROPERTY(bool, enabled, true)
     CONFIG_PROPERTY(bool, wallpaperEnabled, true)
     CONFIG_ENUM_PROPERTY(WallpaperTransition, wallpaperTransition, WallpaperTransition::Crossfade)
+    // Play video wallpapers with mpvpaper (hardware decoding, auto-pause when covered)
+    // instead of decoding them in the shell. Falls back to the built-in player when
+    // mpvpaper isn't installed.
+    CONFIG_PROPERTY(bool, externalVideoPlayer, true)
+    CONFIG_PROPERTY(QString, externalVideoHwdec, u"auto-safe"_s)
     CONFIG_SUBOBJECT(DesktopClock, desktopClock)
     CONFIG_SUBOBJECT(BackgroundVisualiser, visualiser)
 };
