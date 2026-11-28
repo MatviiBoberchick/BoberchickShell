@@ -16,6 +16,11 @@ Personal fork of [Caelestia shell](https://github.com/caelestia-dots/shell).
   power profile (default `performance`, `""` to disable); unplugging restores the previous one.
   Optional `amdgpu-perf.path` unit pins AMD GPUs to max clocks on the performance profile
   (`sudo systemctl enable --now amdgpu-perf.path amdgpu-perf.service`).
+- **Reduce effects quick toggle** (`reduceEffects`, utilities → quick toggles, persists):
+  makes every window fully opaque (apps with their own translucency, e.g. a terminal with
+  background alpha, keep it) and turns off blur behind popups. IPC: `reduceEffects`.
+- The AC power profile is applied 2 s after plugging in and re-checked twice, since some
+  firmware (Lenovo Legion) switches its own power mode right after the charger connects.
 - **Video wallpaper fps caps:** `background.externalVideoMaxFps` (default 0 = source) and
   `background.externalVideoBatteryMaxFps` (default 30), so blur behind windows is redrawn less.
 - `arch/mpvpaper`: `mpvpaper-native` package, renders at the output's native resolution with

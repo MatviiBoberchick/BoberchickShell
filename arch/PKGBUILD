@@ -3,7 +3,7 @@
 
 _pkgname='caelestia-shell'
 pkgname='boberchick-shell-git'
-pkgver=2.5.0.r80.g44ddfea
+pkgver=2.5.0.r81.gf769737
 pkgrel=1
 pkgdesc='Personal fork of the Caelestia desktop shell (mpvpaper video wallpapers)'
 arch=('x86_64' 'aarch64')

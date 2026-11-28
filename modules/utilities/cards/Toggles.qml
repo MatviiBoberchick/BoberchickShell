@@ -138,6 +138,14 @@ StyledRect {
                     }
                 }
                 DelegateChoice {
+                    roleValue: "reduceEffects"
+                    delegate: Toggle {
+                        icon: "blur_off"
+                        checked: PersistentState.reduceEffects
+                        onClicked: PersistentState.reduceEffects = !PersistentState.reduceEffects
+                    }
+                }
+                DelegateChoice {
                     roleValue: "dnd"
                     delegate: Toggle {
                         icon: "notifications_off"

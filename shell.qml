@@ -60,6 +60,7 @@ ShellRoot {
     Shortcuts {}
     BatteryMonitor {}
     GameMode {}
+    ReduceEffects {}
     IdleInhibit {}
     IdleMonitors {
         lock: lock

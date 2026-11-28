@@ -57,15 +57,36 @@ Scope {
             return;
 
         if (!UPower.onBattery) {
-            if (PowerProfiles.profile !== acProfile) {
+            if (profileBeforeAc.text() === "" && PowerProfiles.profile !== acProfile)
                 profileBeforeAc.setText(String(PowerProfiles.profile));
-                PowerProfiles.profile = acProfile;
-            }
+            acProfileTimer.attempts = 0;
+            acProfileTimer.restart();
         } else {
+            acProfileTimer.stop();
             const before = parseInt(profileBeforeAc.text());
             if (!isNaN(before) && before !== acProfile)
                 PowerProfiles.profile = before;
             profileBeforeAc.setText("");
+        }
+    }
+
+    // Some firmware (e.g. Lenovo Legion) switches its own power mode a few seconds
+    // after the charger is plugged in, which power-profiles-daemon then follows.
+    // Apply the AC profile after that and re-check a couple of times.
+    Timer {
+        id: acProfileTimer
+
+        property int attempts
+
+        interval: 2000
+        onTriggered: {
+            const acProfile = root.profileFromString(GlobalConfig.general.battery.acPowerProfile);
+            if (UPower.onBattery || acProfile < 0)
+                return;
+            if (PowerProfiles.profile !== acProfile)
+                PowerProfiles.profile = acProfile;
+            if (++attempts < 3)
+                restart();
         }
     }
 
