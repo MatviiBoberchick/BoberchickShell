@@ -1,0 +1,160 @@
+diff -ruN a/meson.build b/meson.build
+--- a/meson.build	2026-11-28 02:03:15.468984439 +0000
++++ b/meson.build	2026-11-28 02:03:15.481954016 +0000
+@@ -16,12 +16,14 @@
+ protocols_src=[
+   scanner_private_code.process('proto/wlr-layer-shell-unstable-v1.xml'),
+   scanner_private_code.process('proto/wlr-foreign-toplevel-management-unstable-v1.xml'),
+-  scanner_private_code.process(wl_protocols.get_variable('pkgdatadir')+'/stable/xdg-shell/xdg-shell.xml')
++  scanner_private_code.process(wl_protocols.get_variable('pkgdatadir')+'/stable/xdg-shell/xdg-shell.xml'),
++  scanner_private_code.process(wl_protocols.get_variable('pkgdatadir')+'/stable/viewporter/viewporter.xml')
+ ]
+ 
+ protocols_headers=[
+   scanner_client_header.process('proto/wlr-layer-shell-unstable-v1.xml'),
+-  scanner_client_header.process('proto/wlr-foreign-toplevel-management-unstable-v1.xml')
++  scanner_client_header.process('proto/wlr-foreign-toplevel-management-unstable-v1.xml'),
++  scanner_client_header.process(wl_protocols.get_variable('pkgdatadir')+'/stable/viewporter/viewporter.xml')
+ ]
+ 
+ lib_protocols=static_library('protocols',protocols_src+protocols_headers,dependencies: wl_client)
+diff -ruN a/src/main.c b/src/main.c
+--- a/src/main.c	2026-11-28 02:03:15.469262352 +0000
++++ b/src/main.c	2026-11-28 02:03:23.966215401 +0000
+@@ -14,6 +14,7 @@
+ 
+ #include "wlr-layer-shell-unstable-v1-client-protocol.h"
+ #include "wlr-foreign-toplevel-management-unstable-v1-client-protocol.h"
++#include "viewporter-client-protocol.h"
+ #include <wayland-client.h>
+ #include <wayland-egl.h>
+ 
+@@ -31,6 +32,7 @@
+     struct wl_display *display;
+     struct wl_compositor *compositor;
+     struct zwlr_layer_shell_v1 *layer_shell;
++    struct wp_viewporter *viewporter;
+     struct wl_list outputs; // struct display_output::link
+     struct wl_list toplevel_handles;
+     char *monitor; // User selected output
+@@ -51,6 +53,10 @@
+ 
+     uint32_t width, height;
+     uint32_t scale;
++    // Current mode in pixels; with wp_viewporter the buffer is rendered at this
++    // size instead of width/height * integer scale (fractional scaling)
++    uint32_t mode_width, mode_height;
++    struct wp_viewport *viewport;
+ 
+     struct wl_list link;
+ 
+@@ -158,12 +164,20 @@
+ 
+ const static struct wl_callback_listener wl_surface_frame_listener;
+ 
++static uint32_t buffer_width(struct display_output *output) {
++    return output->viewport ? output->mode_width : output->width * output->scale;
++}
++
++static uint32_t buffer_height(struct display_output *output) {
++    return output->viewport ? output->mode_height : output->height * output->scale;
++}
++
+ static void render(struct display_output *output) {
+     mpv_render_param render_params[] = {
+         {MPV_RENDER_PARAM_OPENGL_FBO, &(mpv_opengl_fbo) {
+             .fbo = 0,
+-            .w = output->width * output->scale,
+-            .h = output->height * output->scale,
++            .w = buffer_width(output),
++            .h = buffer_height(output),
+         }},
+         // Flip rendering (needed due to flipped GL coordinate system).
+         {MPV_RENDER_PARAM_FLIP_Y, &(int){1}},
+@@ -175,7 +189,7 @@
+     if (!eglMakeCurrent(egl_display, output->egl_surface, output->egl_surface, egl_context))
+         cflp_error("Failed to make output surface current %s", eglGetErrorString(eglGetError()));
+ 
+-    glViewport(0, 0, output->width * output->scale, output->height * output->scale);
++    glViewport(0, 0, buffer_width(output), buffer_height(output));
+ 
+     // Render frame
+     int mpv_err = mpv_render_context_render(mpv_glcontext, render_params);
+@@ -848,6 +862,8 @@
+         wl_egl_window_destroy(output->egl_window);
+     if (output->layer_surface != NULL)
+         zwlr_layer_surface_v1_destroy(output->layer_surface);
++    if (output->viewport)
++        wp_viewport_destroy(output->viewport);
+     if (output->surface != NULL)
+         wl_surface_destroy(output->surface);
+     if (output->frame_callback)
+@@ -866,14 +882,29 @@
+     output->width = width;
+     output->height = height;
+     zwlr_layer_surface_v1_ack_configure(surface, serial);
+-    wl_surface_set_buffer_scale(output->surface, output->scale);
++
++    // Render at the output's native resolution and let the compositor map it to
++    // the logical size, instead of rendering at ceil(scale) and downscaling
++    if (output->state->viewporter && output->mode_width && output->mode_height && width && height) {
++        // Rotated outputs report the mode unrotated
++        if ((output->mode_width > output->mode_height) != (width > height)) {
++            uint32_t tmp = output->mode_width;
++            output->mode_width = output->mode_height;
++            output->mode_height = tmp;
++        }
++        if (!output->viewport)
++            output->viewport = wp_viewporter_get_viewport(output->state->viewporter, output->surface);
++        wp_viewport_set_destination(output->viewport, width, height);
++        wl_surface_set_buffer_scale(output->surface, 1);
++    } else {
++        wl_surface_set_buffer_scale(output->surface, output->scale);
++    }
+ 
+     // Ignore bad surfaces
+     if (width == 0 || height == 0) return;
+ 
+     if (!output->egl_window) {
+-        output->egl_window = wl_egl_window_create(output->surface, output->width * output->scale,
+-                output->height * output->scale);
++        output->egl_window = wl_egl_window_create(output->surface, buffer_width(output), buffer_height(output));
+         output->egl_surface = eglCreatePlatformWindowSurface(egl_display, egl_config, output->egl_window, NULL);
+         if (!output->egl_surface) {
+             cflp_error("Failed to create EGL surface for %s %s", output->name, eglGetErrorString(eglGetError()));
+@@ -895,7 +926,7 @@
+         // Start render loop
+         render(output);
+     } else {
+-        wl_egl_window_resize(output->egl_window, output->width * output->scale, output->height * output->scale, 0, 0);
++        wl_egl_window_resize(output->egl_window, buffer_width(output), buffer_height(output), 0, 0);
+     }
+ }
+ 
+@@ -940,7 +971,16 @@
+         int32_t physical_height, int32_t subpixel, const char *make, const char *model, int32_t transform) { /* NOP */ }
+ 
+ static void output_mode(void *data, struct wl_output *wl_output, uint32_t flags, int32_t width, int32_t height,
+-        int32_t refresh) { /* NOP */ }
++        int32_t refresh) {
++    (void)wl_output;
++    (void)refresh;
++
++    struct display_output *output = data;
++    if (flags & WL_OUTPUT_MODE_CURRENT) {
++        output->mode_width = width;
++        output->mode_height = height;
++    }
++}
+ 
+ static void output_done(void *data, struct wl_output *wl_output) {
+     (void)wl_output;
+@@ -1048,6 +1088,8 @@
+ 
+     } else if (strcmp(interface, zwlr_layer_shell_v1_interface.name) == 0) {
+         state->layer_shell = wl_registry_bind(registry, name, &zwlr_layer_shell_v1_interface, 1);
++    } else if (strcmp(interface, wp_viewporter_interface.name) == 0) {
++        state->viewporter = wl_registry_bind(registry, name, &wp_viewporter_interface, 1);
+     }
+     if (halt_info.auto_pause > 1 || halt_info.auto_stop > 1) {
+         if (strcmp(interface, zwlr_foreign_toplevel_manager_v1_interface.name) == 0) {

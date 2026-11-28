@@ -1,0 +1,10 @@
+[Unit]
+Description=Max AMD GPU clocks on the performance power profile
+After=power-profiles-daemon.service suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/boberchick-shell/amdgpu-perf
+
+[Install]
+WantedBy=multi-user.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

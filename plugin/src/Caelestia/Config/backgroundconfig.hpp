@@ -58,6 +58,9 @@ class BackgroundConfig : public settings::ObjectNode {
     // mpvpaper isn't installed.
     CONFIG_PROPERTY(bool, externalVideoPlayer, true)
     CONFIG_PROPERTY(QString, externalVideoHwdec, u"auto-safe"_s)
+    // Frame rate caps for the mpvpaper video (0 = video's own rate)
+    CONFIG_PROPERTY(int, externalVideoMaxFps, 0)
+    CONFIG_PROPERTY(int, externalVideoBatteryMaxFps, 30)
     CONFIG_SUBOBJECT(DesktopClock, desktopClock)
     CONFIG_SUBOBJECT(BackgroundVisualiser, visualiser)
 };

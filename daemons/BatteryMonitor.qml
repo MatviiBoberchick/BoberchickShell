@@ -1,10 +1,12 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import Caelestia
 import Caelestia.Config
 import Caelestia.I18n
 import Caelestia.Services
+import qs.utils
 
 Scope {
     id: root
@@ -37,10 +39,51 @@ Scope {
         root.lastPercentage = p;
     }
 
+    function profileFromString(name: string): int {
+        if (name === "power-saver")
+            return PowerProfile.PowerSaver;
+        if (name === "balanced")
+            return PowerProfile.Balanced;
+        if (name === "performance" && PowerProfiles.hasPerformanceProfile)
+            return PowerProfile.Performance;
+        return -1;
+    }
+
+    // Switch to the AC profile while charging and restore the previous one on battery.
+    // The previous profile is kept in a state file so shell restarts don't lose it.
+    function syncPowerProfile(): void {
+        const acProfile = profileFromString(GlobalConfig.general.battery.acPowerProfile);
+        if (acProfile < 0 || !UPower.displayDevice.isLaptopBattery)
+            return;
+
+        if (!UPower.onBattery) {
+            if (PowerProfiles.profile !== acProfile) {
+                profileBeforeAc.setText(String(PowerProfiles.profile));
+                PowerProfiles.profile = acProfile;
+            }
+        } else {
+            const before = parseInt(profileBeforeAc.text());
+            if (!isNaN(before) && before !== acProfile)
+                PowerProfiles.profile = before;
+            profileBeforeAc.setText("");
+        }
+    }
+
+    FileView {
+        id: profileBeforeAc
+
+        path: `${Paths.state}/power-profile-before-ac`
+        printErrors: false
+        onLoaded: root.syncPowerProfile()
+        onLoadFailed: root.syncPowerProfile()
+    }
+
     Connections {
         function onOnBatteryChanged(): void {
             if (!UPower.displayDevice.ready)
                 return;
+
+            root.syncPowerProfile();
 
             if (UPower.onBattery) {
                 if (GlobalConfig.utilities.toasts.chargingChanged)
@@ -60,6 +103,7 @@ Scope {
         function onReadyChanged(): void {
             if (!UPower.displayDevice.ready)
                 return;
+            root.syncPowerProfile();
             root.handleBatteryWarnings();
         }
 

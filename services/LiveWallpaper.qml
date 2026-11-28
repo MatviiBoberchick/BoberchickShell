@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import Caelestia.Config
 import Caelestia.State
 
@@ -26,6 +27,15 @@ Singleton {
     // mpvpaper is on screen (possibly still fading out), so the background must stay see-through
     readonly property bool showing: player.running
     readonly property bool playing: PersistentState.wallpaperPlaying
+    // Fewer frames on battery leave the iGPU headroom for the shell's animations
+    readonly property int maxFps: UPower.onBattery ? GlobalConfig.background.externalVideoBatteryMaxFps : GlobalConfig.background.externalVideoMaxFps
+
+    function applyMaxFps(): void {
+        if (maxFps > 0)
+            send(["vf", "set", `fps=${maxFps}`]);
+        else
+            send(["vf", "clr", ""]);
+    }
 
     function isVideo(path: string): bool {
         const dot = path.lastIndexOf(".");
@@ -58,6 +68,9 @@ Singleton {
         // (and a sleeping dGPU isn't woken) just to play on the iGPU
         if (hwdec.startsWith("vaapi"))
             opts.push("gpu-hwdec-interop=vaapi");
+        // The fps filter only drops frames, so hw frames pass through without copies
+        if (maxFps > 0)
+            opts.push(`vf=fps=${maxFps}`);
         return opts.join(" ");
     }
 
@@ -75,6 +88,7 @@ Singleton {
     }
 
     onPlayingChanged: send(["set_property", "pause", !playing])
+    onMaxFpsChanged: applyMaxFps()
 
     Component.onCompleted: checkProc.running = true
 

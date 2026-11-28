@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch the platform power profile for AMD GPU clock changes
+
+[Path]
+PathModified=/sys/firmware/acpi/platform_profile
+Unit=amdgpu-perf.service
+
+[Install]
+WantedBy=multi-user.target

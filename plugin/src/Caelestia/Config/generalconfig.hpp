@@ -97,6 +97,9 @@ class GeneralBattery : public settings::ObjectNode {
             }),
         }))
     CONFIG_PROPERTY(int, criticalLevel, 3)
+    // Power profile to switch to when the charger is plugged in ("" = don't switch).
+    // Unplugging restores the profile that was active before.
+    CONFIG_PROPERTY(QString, acPowerProfile, u"performance"_s)
 };
 
 class GeneralConfig : public settings::ObjectNode {

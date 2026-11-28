@@ -12,13 +12,21 @@ Personal fork of [Caelestia shell](https://github.com/caelestia-dots/shell).
   (mpv `hwdec`, default `auto-safe`; `vaapi` keeps hybrid laptops on the iGPU).
 - **Wallpaper play/pause in the bar** (`wallpaperPlayback` entry, shown only for video
   wallpapers). Also `qs -c caelestia ipc call wallpaperPlayback toggle|play|pause|isPlaying`.
+- **Smooth on AC.** Plugging in the charger switches to the `general.battery.acPowerProfile`
+  power profile (default `performance`, `""` to disable); unplugging restores the previous one.
+  Optional `amdgpu-perf.path` unit pins AMD GPUs to max clocks on the performance profile
+  (`sudo systemctl enable --now amdgpu-perf.path amdgpu-perf.service`).
+- **Video wallpaper fps caps:** `background.externalVideoMaxFps` (default 0 = source) and
+  `background.externalVideoBatteryMaxFps` (default 30), so blur behind windows is redrawn less.
+- `arch/mpvpaper`: `mpvpaper-native` package, renders at the output's native resolution with
+  fractional scaling (wp_viewporter) instead of ceil(scale) + compositor downscale.
 - Qt FFmpeg hw encoder probing and hw decoding are off in the shell, so it never wakes a
   sleeping dGPU.
 
 ## Install
 
 ```sh
-cd arch && makepkg -si
+(cd arch/mpvpaper && makepkg -si) && (cd arch && makepkg -si)
 ```
 
 Replaces `caelestia-shell`. Needs `caelestia-cli-git` (video support in the CLI).

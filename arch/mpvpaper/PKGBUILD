@@ -1,0 +1,35 @@
+# mpvpaper rendering at the output's native resolution with fractional scaling
+# (wp_viewporter) instead of ceil(scale) and letting the compositor downscale.
+# Build & install: cd arch/mpvpaper && makepkg -si
+
+_pkgname=mpvpaper
+pkgname=mpvpaper-native
+pkgver=1.9
+pkgrel=1
+pkgdesc="video wallpaper program for wlroots based wayland compositors (native-resolution patch)"
+arch=('x86_64')
+url="https://github.com/GhostNaN/$_pkgname"
+license=('GPL3')
+depends=('libmpv.so' 'libwayland-client.so' 'libwayland-egl.so')
+makedepends=('meson' 'ninja' 'wayland-protocols')
+provides=("$_pkgname=$pkgver")
+conflicts=("$_pkgname")
+source=("${_pkgname}-${pkgver}.tar.gz::https://github.com/GhostNaN/$_pkgname/archive/${pkgver}.tar.gz"
+        native-resolution.patch)
+b2sums=('6b3c148d812d068878ba3acdb48b1f6d376980de3bf7bf23204c906011fd0bb8c0ebbb10fd77de1fcb8b4e3c543a6b5a8f1db92e189b128ec44fdfefbfc4b9bf'
+        'a12f5f83b3edc6dad521adc8f82623d892bfba2aa12c2f297db4268344a09c8465c6651c059676a8977bace1e2a57b2ea18f18a65c0646cd37a8cab6f91f8aff')
+
+prepare() {
+  patch -d "$_pkgname-$pkgver" -p1 < native-resolution.patch
+}
+
+build() {
+  arch-meson "$_pkgname-$pkgver" build
+  meson compile -C build
+}
+
+package() {
+  meson install -C build --destdir "$pkgdir"
+
+  install -vDm644 "$_pkgname-$pkgver"/mpvpaper.man "$pkgdir"/usr/share/man/man1/${_pkgname}.1
+}

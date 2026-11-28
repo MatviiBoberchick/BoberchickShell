@@ -3,7 +3,7 @@
 
 _pkgname='caelestia-shell'
 pkgname='boberchick-shell-git'
-pkgver=2.5.0
+pkgver=2.5.0.r80.g44ddfea
 pkgrel=1
 pkgdesc='Personal fork of the Caelestia desktop shell (mpvpaper video wallpapers)'
 arch=('x86_64' 'aarch64')
@@ -87,4 +87,9 @@ package() {
 
     DESTDIR="$pkgdir" cmake --install build
     install -Dm644 LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE
+
+    # Optional: max AMD GPU clocks on the performance profile
+    # (systemctl enable --now amdgpu-perf.path amdgpu-perf.service)
+    install -Dm755 arch/amdgpu-perf/amdgpu-perf "$pkgdir"/usr/lib/boberchick-shell/amdgpu-perf
+    install -Dm644 -t "$pkgdir"/usr/lib/systemd/system arch/amdgpu-perf/amdgpu-perf.{service,path}
 }
