@@ -45,12 +45,21 @@ StyledWindow {
 
     property color surfaceColour: Colours.tPalette.m3surface
 
-    // Bar on the right: the whole layer below is flipped horizontally (panel contents
-    // flip back with Unmirror). Window-space input regions use mirrorX.
+    // Bar on the right: the panels layer is flipped horizontally (panel contents flip
+    // back with Unmirror). The blob backgrounds and input regions are positioned in
+    // scene space, so they are mirrored explicitly with mirrorX instead.
     readonly property bool mirrored: GlobalConfig.bar.position === "right"
 
     function mirrorX(x: real, w: real): real {
         return mirrored ? width - x - w : x;
+    }
+
+    // A blob's deform matrix (centered on the blob) as seen from the flipped panels layer
+    function mirrorDeform(m: matrix4x4, w: real): matrix4x4 {
+        if (!mirrored)
+            return m;
+        const flip = Qt.matrix4x4(-1, 0, 0, w, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+        return flip.times(m).times(flip);
     }
 
     readonly property int dragMaskPadding: {
@@ -152,7 +161,6 @@ StyledWindow {
 
     StyledRect {
         anchors.fill: parent
-        transform: mirrorTransform
         opacity: (root.screenState.session && Config.session.enabled) || panels.popouts.detachedMode !== "" ? 0.5 : 0
         color: Colours.palette.m3scrim
 
@@ -165,7 +173,6 @@ StyledWindow {
 
     Item {
         anchors.fill: parent
-        transform: mirrorTransform
         opacity: root.surfaceColour.a
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -186,8 +193,8 @@ StyledWindow {
             anchors.margins: -50 // Make border thicker to smooth out bulge from closed drawers
             group: blobGroup
             radius: root.borderRounding
-            borderLeft: bar.implicitWidth - anchors.margins - root.sdfBorderOffset
-            borderRight: root.borderThickness - anchors.margins - root.sdfBorderOffset
+            borderLeft: (root.mirrored ? root.borderThickness : bar.implicitWidth) - anchors.margins - root.sdfBorderOffset
+            borderRight: (root.mirrored ? bar.implicitWidth : root.borderThickness) - anchors.margins - root.sdfBorderOffset
             borderTop: root.borderThickness - anchors.margins - root.sdfBorderOffset
             borderBottom: root.borderThickness - anchors.margins - root.sdfBorderOffset
         }
@@ -211,7 +218,7 @@ StyledWindow {
 
             panel: panels.sessionWrapper
             deformAmount: 0.2
-            x: panels.sessionWrapper.x + panels.session.x + bar.implicitWidth
+            rx: panels.sessionWrapper.x + panels.session.x + bar.implicitWidth
             implicitWidth: panels.session.width
         }
 
@@ -222,7 +229,9 @@ StyledWindow {
             deformAmount: 0.03
             implicitHeight: panel.height * (1 / rawDeformMatrix.m22) + 2
             exclude: panels.sidebar.offsetScale > 0.08 ? [] : [utilsBg]
-            bottomLeftRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            readonly property real joinRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            bottomLeftRadius: root.mirrored ? radius : joinRadius
+            bottomRightRadius: root.mirrored ? joinRadius : radius
         }
 
         PanelBg {
@@ -230,7 +239,7 @@ StyledWindow {
 
             panel: panels.osdWrapper
             deformAmount: 0.25
-            x: panels.osdWrapper.x + panels.osd.x + bar.implicitWidth
+            rx: panels.osdWrapper.x + panels.osd.x + bar.implicitWidth
             implicitWidth: panels.osd.width
         }
 
@@ -246,7 +255,9 @@ StyledWindow {
             panel: panels.utilities
             deformAmount: panels.sidebar.visible ? 0.1 : 0.15
             exclude: panels.sidebar.offsetScale > 0.08 ? [] : [sidebarBg]
-            topLeftRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            readonly property real joinRadius: Math.max(0, Math.min(1, panels.sidebar.offsetScale / 0.3)) * radius
+            topLeftRadius: root.mirrored ? radius : joinRadius
+            topRightRadius: root.mirrored ? joinRadius : radius
         }
 
         PanelBg {
@@ -257,7 +268,7 @@ StyledWindow {
 
             panel: panels.popoutsWrapper
             deformAmount: panels.popouts.isDetached ? 0.05 : panels.popouts.hasCurrent ? 0.15 : 0.1
-            x: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth - panels.popouts.width * extraWidth
+            rx: panels.popoutsWrapper.x + panels.popouts.x + bar.implicitWidth - panels.popouts.width * extraWidth
             implicitWidth: panels.popouts.width * (1 + extraWidth)
 
             Behavior on extraWidth {
@@ -291,28 +302,28 @@ StyledWindow {
             utilities.deformMatrix: utilsBg.rawDeformMatrix
 
             dashboard.transform: Matrix4x4 {
-                matrix: dashBg.deformMatrix
+                matrix: root.mirrorDeform(dashBg.deformMatrix, panels.dashboard.width)
             }
             launcher.transform: Matrix4x4 {
-                matrix: launcherBg.deformMatrix
+                matrix: root.mirrorDeform(launcherBg.deformMatrix, panels.launcher.width)
             }
             session.transform: Matrix4x4 {
-                matrix: sessionBg.deformMatrix
+                matrix: root.mirrorDeform(sessionBg.deformMatrix, panels.session.width)
             }
             sidebar.transform: Matrix4x4 {
-                matrix: sidebarBg.deformMatrix
+                matrix: root.mirrorDeform(sidebarBg.deformMatrix, panels.sidebar.width)
             }
             osd.transform: Matrix4x4 {
-                matrix: osdBg.deformMatrix
+                matrix: root.mirrorDeform(osdBg.deformMatrix, panels.osd.width)
             }
             notifications.transform: Matrix4x4 {
-                matrix: notifsBg.deformMatrix
+                matrix: root.mirrorDeform(notifsBg.deformMatrix, panels.notifications.width)
             }
             utilities.transform: Matrix4x4 {
-                matrix: utilsBg.deformMatrix
+                matrix: root.mirrorDeform(utilsBg.deformMatrix, panels.utilities.width)
             }
             popouts.transform: Matrix4x4 {
-                matrix: popoutBg.deformMatrix
+                matrix: root.mirrorDeform(popoutBg.deformMatrix, panels.popouts.width)
             }
         }
 
@@ -357,9 +368,11 @@ StyledWindow {
     component PanelBg: BlobRect {
         required property Item panel
         property real deformAmount: 0.15
+        // Position in the (unmirrored) panels layer
+        property real rx: panel.x + bar.implicitWidth
 
         group: blobGroup
-        x: panel.x + bar.implicitWidth
+        x: root.mirrorX(rx, implicitWidth)
         y: panel.y + root.borderThickness
         implicitWidth: panel.width
         implicitHeight: panel.height
