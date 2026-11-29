@@ -134,6 +134,10 @@ Item {
         ToastItem {
             id: toastInner
 
+            transform: Unmirror {
+                target: toastInner
+            }
+
             modelData: toast.modelData
         }
 

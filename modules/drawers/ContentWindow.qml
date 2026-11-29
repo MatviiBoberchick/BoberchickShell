@@ -45,6 +45,14 @@ StyledWindow {
 
     property color surfaceColour: Colours.tPalette.m3surface
 
+    // Bar on the right: the whole layer below is flipped horizontally (panel contents
+    // flip back with Unmirror). Window-space input regions use mirrorX.
+    readonly property bool mirrored: GlobalConfig.bar.position === "right"
+
+    function mirrorX(x: real, w: real): real {
+        return mirrored ? width - x - w : x;
+    }
+
     readonly property int dragMaskPadding: {
         if (focusGrab.active || panels.popouts.isDetached)
             return 0;
@@ -89,13 +97,13 @@ StyledWindow {
     Region {
         id: emptyRegion
 
-        x: panels.notifications.x + bar.implicitWidth
+        x: root.mirrorX(panels.notifications.x + bar.implicitWidth, width)
         y: panels.notifications.y + root.borderThickness
         width: panels.notifications.width
         height: panels.notifications.height
 
         Region {
-            x: root.width - width
+            x: root.mirrorX(root.width - width, width)
             y: panels.osdWrapper.y + root.borderThickness
             width: panels.osdWrapper.width * (1 - panels.osd.offsetScale) + root.borderThickness
             height: panels.osd.height
@@ -135,8 +143,16 @@ StyledWindow {
         }
     }
 
+    Scale {
+        id: mirrorTransform
+
+        origin.x: root.width / 2
+        xScale: root.mirrored ? -1 : 1
+    }
+
     StyledRect {
         anchors.fill: parent
+        transform: mirrorTransform
         opacity: (root.screenState.session && Config.session.enabled) || panels.popouts.detachedMode !== "" ? 0.5 : 0
         color: Colours.palette.m3scrim
 
@@ -149,6 +165,7 @@ StyledWindow {
 
     Item {
         anchors.fill: parent
+        transform: mirrorTransform
         opacity: root.surfaceColour.a
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -251,6 +268,8 @@ StyledWindow {
 
     Interactions {
         id: interactions
+
+        transform: mirrorTransform
 
         screen: root.screen
         popouts: panels.popouts

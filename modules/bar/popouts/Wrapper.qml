@@ -169,6 +169,10 @@ Item {
     component Comp: Loader {
         id: comp
 
+        transform: Unmirror {
+            target: comp
+        }
+
         property bool shouldBeActive
 
         active: false

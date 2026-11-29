@@ -16,6 +16,10 @@ Personal fork of [Caelestia shell](https://github.com/caelestia-dots/shell).
   power profile (default `performance`, `""` to disable); unplugging restores the previous one.
   Optional `amdgpu-perf.path` unit pins AMD GPUs to max clocks on the performance profile
   (`sudo systemctl enable --now amdgpu-perf.path amdgpu-perf.service`).
+- **Bar position** (`bar.position`: `left` / `right`, Settings → Taskbar → Position). With the bar
+  on the right the whole drawers layer is mirrored (side panels move to the left edge, slide
+  animations, border shape and input follow) and panel contents are flipped back with
+  `components/Unmirror.qml`, so text and layouts read normally.
 - **Reduce effects quick toggle** (`reduceEffects`, utilities → quick toggles, persists):
   makes every window fully opaque (apps with their own translucency, e.g. a terminal with
   background alpha, keep it) and turns off blur behind popups. IPC: `reduceEffects`.

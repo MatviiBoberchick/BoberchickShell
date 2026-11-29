@@ -94,6 +94,10 @@ Item {
     Loader {
         id: content
 
+        transform: Unmirror {
+            target: content
+        }
+
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
 

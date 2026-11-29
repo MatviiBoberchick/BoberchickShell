@@ -106,6 +106,8 @@ class BarClock : public settings::ObjectNode {
 class BarConfig : public settings::ObjectNode {
     CONFIG_NODE(BarConfig, settings::ObjectNode)
 
+    // Screen edge for the bar: "left" or "right" (mirrors the side panels to the other edge)
+    CONFIG_GLOBAL_PROPERTY(QString, position, u"left"_s)
     CONFIG_PROPERTY(bool, persistent, true)
     CONFIG_PROPERTY(bool, showOnHover, true)
     CONFIG_PROPERTY(int, dragThreshold, 20)

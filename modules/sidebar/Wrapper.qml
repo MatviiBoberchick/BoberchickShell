@@ -26,6 +26,10 @@ Item {
     Loader {
         id: content
 
+        transform: Unmirror {
+            target: content
+        }
+
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left

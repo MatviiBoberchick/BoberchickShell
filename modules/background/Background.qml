@@ -78,7 +78,10 @@ Variants {
             active: Config.background.desktopClock.enabled
 
             anchors.margins: Tokens.padding.extraLargeIncreased
-            anchors.leftMargin: Tokens.padding.extraLargeIncreased + Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness)
+            // Keep clear of the bar on whichever edge it is
+            readonly property real barMargin: Tokens.padding.extraLargeIncreased + Tokens.sizes.bar.innerWidth + Math.max(Tokens.padding.small, Config.border.thickness)
+            anchors.leftMargin: GlobalConfig.bar.position === "right" ? Tokens.padding.extraLargeIncreased : barMargin
+            anchors.rightMargin: GlobalConfig.bar.position === "right" ? barMargin : Tokens.padding.extraLargeIncreased
 
             state: Config.background.desktopClock.position
             states: [

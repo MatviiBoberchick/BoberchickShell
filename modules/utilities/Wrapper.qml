@@ -84,6 +84,10 @@ Item {
     Loader {
         id: content
 
+        transform: Unmirror {
+            target: content
+        }
+
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.margins: Tokens.padding.large

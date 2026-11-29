@@ -12,9 +12,11 @@ Scope {
     required property ShellScreen screen
     required property Bar.BarWrapper bar
 
+    readonly property bool barOnRight: GlobalConfig.bar.position === "right"
+
     ExclusionZone {
         anchors.left: true
-        exclusiveZone: root.bar.exclusiveZone
+        exclusiveZone: root.barOnRight ? contentItem.Config.border.thickness : root.bar.exclusiveZone
     }
 
     ExclusionZone {
@@ -23,6 +25,7 @@ Scope {
 
     ExclusionZone {
         anchors.right: true
+        exclusiveZone: root.barOnRight ? root.bar.exclusiveZone : contentItem.Config.border.thickness
     }
 
     ExclusionZone {

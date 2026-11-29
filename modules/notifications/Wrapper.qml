@@ -18,6 +18,10 @@ Item {
     Content {
         id: content
 
+        transform: Unmirror {
+            target: content
+        }
+
         anchors.topMargin: -root.anchors.topMargin
         screenState: root.screenState
     }

@@ -1,8 +1,10 @@
 pragma ComponentBehavior: Bound
 
+import QtQuick
 import QtQuick.Layouts
 import Caelestia.Config
 import Caelestia.I18n
+import qs.components.controls
 import qs.modules.nexus.common
 
 PageBase {
@@ -10,6 +12,19 @@ PageBase {
 
     title: Tr.tr("Taskbar")
     isSubPage: true
+
+    readonly property list<MenuItem> positionItems: [
+        MenuItem {
+            icon: "align_horizontal_left"
+            text: Tr.tr("Left")
+            value: "left"
+        },
+        MenuItem {
+            icon: "align_horizontal_right"
+            text: Tr.tr("Right")
+            value: "right"
+        }
+    ]
 
     ColumnLayout {
         anchors.horizontalCenter: parent.horizontalCenter
@@ -23,8 +38,16 @@ PageBase {
             text: Tr.tr("Behaviour")
         }
 
-        ToggleRow {
+        SelectRow {
             first: true
+            label: Tr.tr("Position")
+            subtext: Tr.tr("Screen edge for the bar; side panels move to the opposite edge")
+            menuItems: root.positionItems
+            active: root.positionItems.find(i => i.value === GlobalConfig.bar.position) ?? root.positionItems[0]
+            onSelected: item => GlobalConfig.bar.position = item.value
+        }
+
+        ToggleRow {
             text: Tr.tr("Persistent")
             subtext: Tr.tr("Keep the bar visible at all times")
             checked: Config.bar.persistent

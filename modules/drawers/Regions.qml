@@ -15,7 +15,8 @@ Region {
     readonly property real borderThickness: win.contentItem.Config.border.thickness
     readonly property real clampedThickness: win.contentItem.Config.border.clampedThickness
 
-    x: bar.clampedWidth + win.dragMaskPadding
+    // Everything inside the border, between the bar and the opposite edge
+    x: (win.mirrored ? clampedThickness : bar.clampedWidth) + win.dragMaskPadding
     y: clampedThickness + win.dragMaskPadding
     width: win.width - bar.clampedWidth - clampedThickness - win.dragMaskPadding * 2
     height: win.height - clampedThickness * 2 - win.dragMaskPadding * 2
@@ -37,7 +38,7 @@ Region {
         id: sessionRegion
 
         panel: root.panels.sessionWrapper
-        x: root.win.width - width
+        rx: root.win.width - width
         width: panel.width * (1 - root.panels.session.offsetScale) + root.borderThickness + sidebarRegion.width
     }
 
@@ -45,13 +46,13 @@ Region {
         id: sidebarRegion
 
         panel: root.panels.sidebar
-        x: root.win.width - width
+        rx: root.win.width - width
         width: panel.width * (1 - root.panels.sidebar.offsetScale) + root.borderThickness
     }
 
     R {
         panel: root.panels.osdWrapper
-        x: root.win.width - width
+        rx: root.win.width - width
         width: panel.width * (1 - root.panels.osd.offsetScale) + root.borderThickness + sessionRegion.width
     }
 
@@ -74,8 +75,10 @@ Region {
 
     component R: Region {
         required property Item panel
+        // Position in the (unmirrored) drawers layer
+        property real rx: panel.x + root.bar.implicitWidth
 
-        x: panel.x + root.bar.implicitWidth
+        x: root.win.mirrorX(rx, width)
         y: panel.y + root.borderThickness
         width: panel.width
         height: panel.height
